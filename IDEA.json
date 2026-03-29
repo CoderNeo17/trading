@@ -1,0 +1,16 @@
+{
+    "symbols": [
+        "IDEA"
+    ],
+    "IDEA": {
+        "capital": 4700,
+        "max_legs": 4,
+        "profit_margin": 0.01,
+        "enter_threshold": 0.006,
+        "stop_loss": 0.04,
+        "capital_risk": 0.2,
+        "mkt_share": 0.25,
+        "leverage": 4,
+        "cooltime" : 5
+    }
+}
