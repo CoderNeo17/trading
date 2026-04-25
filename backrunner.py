@@ -12,8 +12,7 @@ from dash import dump_json
 
 # ── Credentials (from env.py) ─────────────────────────────────────
 USER_NAME     = 'FZ38545'
-SESSION_TOKEN = '97fc2c06e09459805226cfd22ff07771716017c6a2a07584c7d6732c90c098ef'
-
+SESSION_TOKEN='7ee964ca7ff2764302fb43c97e763dfa57fb32ef2f7afbc1bdf7194c058a35e9'
 # ── Load config ────────────────────────────────────────────────────
 with open('IDEA.json', 'r') as f:
     config = json.load(f)
@@ -24,7 +23,7 @@ print('Config:', json.dumps(config, indent=2))
 
 
 
-_api = PaperApi('./early_filled.jsonl','IDEA')
+_api = PaperApi('./data/2026-04-20/ticks.jsonl','IDEA')
 _api.set_session(USER_NAME, '', SESSION_TOKEN)
 print(f'Session set for {USER_NAME}')
 
@@ -121,4 +120,3 @@ for trade in strategy.stock.trades :
     print(f"  {trade.side} {trade.quantity} @ {trade.price}")
 
 dump_json(strategy, dashboard)
-

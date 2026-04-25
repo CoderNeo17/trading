@@ -94,12 +94,12 @@ class IWMPstrat:
                 if qty == 0: continue
                 ret = self.api.place_order(
                     buy_or_sell='S', product_type='I', exchange='NSE',
-                    tradingsymbol=self.stock.symbol, quantity=qty,
-                    discloseqty=0, price_type='MKT', price=0, retention='DAY')
+                    tradingsymbol=self.stock.symbol + '-EQ', quantity=qty,
+                    discloseqty=0, price_type='LMT', price=best_bid, retention='DAY')
                 if ret.get('stat') == 'Ok':
                     ordNo = ret.get('norenordno')
                     self.stock.orders[ordNo] = Order(ord=ordNo, side='SELL',
-                                                     act='EXIT', qty=qty, type='MKT', hold=hold, msg='SL exit')
+                                                     act='EXIT', qty=qty, type='LMT', hold=hold, msg='SL exit')
                 else:
                     print(f"Order failed: SL-exit SELL {qty} @ stoploss (entry {hold.price})")
 
@@ -108,12 +108,12 @@ class IWMPstrat:
                 if qty == 0: continue
                 ret = self.api.place_order(
                     buy_or_sell='B', product_type='I', exchange='NSE',
-                    tradingsymbol=self.stock.symbol, quantity=qty,
-                    discloseqty=0, price_type='MKT', price=0, retention='DAY')
+                    tradingsymbol=self.stock.symbol + '-EQ', quantity=qty,
+                    discloseqty=0, price_type='LMT', price=best_ask, retention='DAY')
                 if ret.get('stat') == 'Ok':
                     ordNo = ret.get('norenordno')
                     self.stock.orders[ordNo] = Order(ord=ordNo, side='BUY',
-                                                     act='EXIT', qty=qty, type='MKT', hold=hold, msg='SL exit')
+                                                     act='EXIT', qty=qty, type='LMT', hold=hold, msg='SL exit')
                 else:
                     print(f"Order failed: SL-exit BUY {qty} @ stoploss (entry {hold.price})")
 
@@ -124,12 +124,12 @@ class IWMPstrat:
                 if qty == 0: continue
                 ret = self.api.place_order(
                     buy_or_sell='S', product_type='I', exchange='NSE',
-                    tradingsymbol=self.stock.symbol, quantity=qty,
-                    discloseqty=0, price_type='MKT', price=0, retention='DAY')
+                    tradingsymbol=self.stock.symbol + '-EQ', quantity=qty,
+                    discloseqty=0, price_type='LMT', price=best_bid, retention='DAY')
                 if ret.get('stat') == 'Ok':
                     ordNo = ret.get('norenordno')
                     self.stock.orders[ordNo] = Order(ord=ordNo, side='SELL',
-                                                     act='EXIT', qty=qty, type='MKT', hold=hold, msg='profit exit')
+                                                     act='EXIT', qty=qty, type='LMT', hold=hold, msg='profit exit')
                     tick.bids[0] = (tick.bids[0][0], tick.bids[0][1] - qty)
                 else:
                     print(f"Order failed: profit-exit SELL {qty} (entry {hold.price})")
@@ -139,12 +139,12 @@ class IWMPstrat:
                 if qty == 0: continue
                 ret = self.api.place_order(
                     buy_or_sell='B', product_type='I', exchange='NSE',
-                    tradingsymbol=self.stock.symbol, quantity=qty,
-                    discloseqty=0, price_type='MKT', price=0, retention='DAY')
+                    tradingsymbol=self.stock.symbol + '-EQ', quantity=qty,
+                    discloseqty=0, price_type='LMT', price=best_ask, retention='DAY')
                 if ret.get('stat') == 'Ok':
                     ordNo = ret.get('norenordno')
                     self.stock.orders[ordNo] = Order(ord=ordNo, side='BUY',
-                                                     act='EXIT', qty=qty, type='MKT', hold=hold, msg='profit exit')
+                                                     act='EXIT', qty=qty, type='LMT', hold=hold, msg='profit exit')
                 else:
                     print(f"Order failed: profit-exit BUY {qty} (entry {hold.price})")
 
@@ -167,12 +167,12 @@ class IWMPstrat:
             if qty != 0:
                 ret = self.api.place_order(
                     buy_or_sell='B', product_type='I', exchange='NSE',
-                    tradingsymbol=self.stock.symbol, quantity=qty,
-                    discloseqty=0, price_type='MKT', price=0, retention='DAY')
+                    tradingsymbol=self.stock.symbol + '-EQ', quantity=qty,
+                    discloseqty=0, price_type='LMT', price=best_ask, retention='DAY')
                 if ret.get('stat') == 'Ok':
                     ordNo = ret.get('norenordno')
                     self.stock.orders[ordNo] = Order(ord=ordNo, side='BUY',
-                                                     act='ENTER', qty=qty, type='MKT', hold=None, msg='entry')
+                                                     act='ENTER', qty=qty, type='LMT', hold=None, msg='entry')
                     print(f"fair price : {fair_price}")
                     print(f"best bid   : {best_bid}")
                     print(f"best ask   : {best_ask}")
@@ -185,12 +185,12 @@ class IWMPstrat:
             if qty != 0:
                 ret = self.api.place_order(
                     buy_or_sell='S', product_type='I', exchange='NSE',
-                    tradingsymbol=self.stock.symbol, quantity=qty,
-                    discloseqty=0, price_type='MKT', price=0, retention='DAY')
+                    tradingsymbol=self.stock.symbol + '-EQ', quantity=qty,
+                    discloseqty=0, price_type='LMT', price=best_bid, retention='DAY')
                 if ret.get('stat') == 'Ok':
                     ordNo = ret.get('norenordno')
                     self.stock.orders[ordNo] = Order(ord=ordNo, side='SELL',
-                                                     act='ENTER', qty=qty, type='MKT',msg = 'entry', hold=None)
+                                                     act='ENTER', qty=qty, type='LMT', msg='entry', hold=None)
                     print(f"fair price : {fair_price}")
                     print(f"best bid   : {best_bid}")
                     print(f"best ask   : {best_ask}")

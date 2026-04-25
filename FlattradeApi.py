@@ -3,10 +3,11 @@ import json
 
 import requests
 import websocket
+import hashlib  #
 
-
-REST_BASE = 'https://piconnect.flattrade.in/PiConnectTP'
+# REST_BASE = 'https://piconnect.flattrade.in/PiConnectTP'
 WS_URL    = 'wss://piconnect.flattrade.in/PiConnectWSAPI/'   # FIXED (was PiConnectWSTp/)
+REST_BASE = 'https://piconnect.flattrade.in/PiConnectAPI'   
 _HEADERS  = {'Content-Type': 'application/x-www-form-urlencoded'}
 
 
@@ -51,17 +52,19 @@ class FlattradeApi:
 
     # ── orders ────────────────────────────────────────────────────
     def place_order(self, buy_or_sell, product_type, exchange,
-                    tradingsymbol, quantity, discloseqty=0,
-                    price_type='MKT', price=0,
-                    trigger_price=None, retention='DAY', remarks=''):
+                tradingsymbol, quantity, discloseqty=0,
+                price_type='LMT', price=0,          # <-- default changed to LMT
+                trigger_price=None, retention='DAY', remarks=''):
+    
+        # Don't append -EQ here; pass the full tsym from the caller
         payload = {
             'exch'       : exchange,
-            'tsym'       : tradingsymbol + '-EQ',  # FIXED: Flattrade requires -EQ suffix
+            'tsym'       : tradingsymbol ,             # <-- removed hardcoded -EQ
             'qty'        : str(quantity),
-            'prc'        : str(price) if price_type == 'LMT' else '0',
-            'prd'        : product_type,            # 'I' = intraday MIS
-            'trantype'   : buy_or_sell,             # 'B' or 'S'
-            'prctyp'     : price_type,              # 'MKT' or 'LMT'
+            'prc'        : str(price),                  # price always required now
+            'prd'        : product_type,
+            'trantype'   : buy_or_sell,
+            'prctyp'     : price_type,                  # must be 'LMT' or 'SL-LMT'
             'ret'        : retention,
             'dscqty'     : str(discloseqty),
             'ordersource': 'API',
@@ -71,7 +74,6 @@ class FlattradeApi:
         if remarks:
             payload['remarks'] = remarks
         return self._req('PlaceOrder', payload)
-
     def cancel_order(self, order_no):
         return self._req('CancelOrder', {'norenordno': order_no})
 
@@ -115,13 +117,13 @@ class FlattradeApi:
     # ── WS internal handlers ──────────────────────────────────────
     def _on_open(self, ws):
         ws.send(json.dumps({
-            't'         : 'c',
+            't'         : 'a',
             'uid'       : self._uid,
             'actid'     : self._uid,
             'source'    : 'API',
-            'susertoken': self._token,
+            'accesstoken': self._token,
         }))
-
+    
     def _on_message(self, ws, raw):
         # ── raw debug: print first message of each new type seen ──
         try:
@@ -135,7 +137,7 @@ class FlattradeApi:
         # Uncomment this line temporarily if you still get no ticks:
         # print(f'[WS RAW] t={t!r} keys={list(msg.keys())[:8]}')
 
-        if t == 'ck':                           # connection ack
+        if t == 'ak':                           # connection ack
             if msg.get('s') == 'OK':
                 print('[WS] Auth OK')
                 if self._cb_open:

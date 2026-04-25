@@ -3,7 +3,7 @@
         "IDEA"
     ],
     "IDEA": {
-        "capital": 2000,
+        "capital": 3000,
         "max_legs": 4,
         "profit_margin": 0.02,
         "enter_threshold": -0.005,
