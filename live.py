@@ -13,7 +13,7 @@ from dash import dump_json
 
 # ── Credentials (from env.py) ─────────────────────────────────────
 USER_NAME     = 'FZ38545'
-SESSION_TOKEN='5ca8cdc9ae9467149ad68bdc6580fb5707c11accb6a6fef8ca21704473d54a27'
+SESSION_TOKEN='982448915622cf42b2d86dfb7311992b4094ba9472b86b7a93d0ae0c1175b06f'
 # ── beep (from beep.py — plays a tone via sox if available) ───────
 def beep(freq=2000, duration=300):
     threading.Thread(
@@ -28,7 +28,7 @@ print('Imports OK')
 print('Config:', json.dumps(config, indent=2))
 
 
-DO_TRADE = True
+DO_TRADE = False
 
 _api = FlattradeApi()
 _api.set_session(USER_NAME, '', SESSION_TOKEN)
@@ -37,7 +37,7 @@ print(f'Session set for {USER_NAME}')
 tick_count = 0
 
 stock    = Stock('IDEA',14366)
-strategy = IWMPstrat(stock)
+strategy = MeanRevertStrat(stock)
 print('Objects created')
 
 logger = logger()
@@ -128,55 +128,3 @@ except KeyboardInterrupt:
 
 print('######## FINAL SUMMARY #########')
 print(json.dumps(stock.summary(), indent=2))
-
-
-
-
-# # Your Credentials
-# import logging
-# logging.basicConfig(level=logging.DEBUG)
-
-# api_key = "08b58d70ff1e4d21899f47e41650ab8c"
-# api_secret = "2026.d9a4e6eb576b4464b1b433cf9900343eb7d0b494b27647fb"
-# user_id = 'FZ38545'
-# password = 'Chandu@7536'
-# totp_key = '3C2SIIEUCRI22U56ZUGE47B6OOZF466G' # The one from Step 1
-
-# import hashlib
-# import pyotp
-# from NorenRestApiPy.NorenApi import NorenApi
-# import requests
-# # 1. Hash your Password
-# # This is usually what causes 'None' if sent as plain text
-# hashed_password = hashlib.sha256(password.encode()).hexdigest()
-
-# # 2. Hash your App Key (API Key + Secret)
-# app_key_string = api_key + api_secret
-# hashed_app_key = hashlib.sha256(app_key_string.encode()).hexdigest()
-
-
-
-
-# totp = pyotp.TOTP(totp_key).now()
-
-# # Remove the trailing slash from the host URL
-# api = NorenApi(
-#     host='https://piconnect.flattrade.in/PiConnectAPI', 
-#     websocket='wss://piconnect.flattrade.in/PiConnectWSAPI/'
-# )
-
-# # 2. Updated Login Parameters
-# # In this newer 'API' version, Flattrade often maps 'accesstoken' 
-# # from the 'susertoken' returned during login.
-# # 3. Use these in your login params
-# login_params = {
-#     'userid': user_id,
-#     'password': hashed_password,
-#     'twoFA': totp,
-#     'vendor_code': user_id,  # <--- Change api_key to user_id here
-#     'api_secret': hashed_app_key,
-#     'imei': 'abc12345'
-# }
-
-# ret = api.login(**login_params)
-# print(ret)

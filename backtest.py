@@ -1,33 +1,26 @@
 import json
-
-import pandas as pd
 from collections import deque
-from model import Tick
-
+from datetime import datetime, timezone, timedelta
 
 class PaperApi:
-
-    def __init__(self, parquet_path, symbol):
-        self._uid   = None
-        self._token = None
+    def __init__(self, jsonl_path, symbol, start_time=None, end_time=None):
         self._seq   = 0
-
         self._cb_open  = None
         self._cb_tick  = None
         self._cb_order = None
-        self._cb_error = None
         self._cb_close = None
-
         self._current_row = None
-        self._parquet_path = parquet_path
+        self._jsonl_path = jsonl_path
         self._symbol       = symbol
-        self.inject = False
         self.injected_tick : deque = deque()
+
+        # Setup IST Timezone constraints
+        self.IST = timezone(timedelta(hours=5, minutes=30))
+        self.start_time = datetime.strptime(start_time, "%H:%M:%S").time() if start_time else None
+        self.end_time = datetime.strptime(end_time, "%H:%M:%S").time() if end_time else None
 
     # ── session ───────────────────────────────────────────────────
     def set_session(self, user_id, _, token):
-        self._uid   = user_id
-        self._token = token
         return True
 
     # ── orders ────────────────────────────────────────────────────
@@ -42,7 +35,13 @@ class PaperApi:
         if row is None:
             return {'stat': 'Not_Ok', 'emsg': 'No current tick'}
 
-        fill_px = float(row['sp1']) if buy_or_sell == 'B' else float(row['bp1'])
+        # Ensure realistic fills based on Limit Price or Top of Book
+        if float(price) > 0:
+            fill_px = float(price)
+        else:
+            sp1 = row.get('sp1', row.get('lp', 0))
+            bp1 = row.get('bp1', row.get('lp', 0))
+            fill_px = float(sp1) if buy_or_sell == 'B' else float(bp1)
 
         fill = {
             'reporttype': 'Fill',
@@ -50,116 +49,73 @@ class PaperApi:
             'flprc'     : str(fill_px),
             'flqty'     : str(int(quantity)),
             'qty'       : str(int(quantity)),
-            'tm'        : str(row['ft']),
+            'tm'        : str(row.get('ft', row.get('ltt', 0))),
             'tsym'      : tradingsymbol,
             'trantype'  : buy_or_sell,
         }
 
-        print(f'[ORDER FILL] {ordNo} | {buy_or_sell} {quantity} @ {fill_px}')
-
         self.injected_tick.append(fill)
-        self.inject = True
-
         return {'stat': 'Ok', 'norenordno': ordNo}
 
     def cancel_order(self, order_no):
         return {'stat': 'Ok'}
 
     # ── subscribe — no-ops ────────────────────────────────────────
-    def subscribe(self, scrip, feed_type='d'):
-        pass
+    def subscribe(self, scrip, feed_type='d'): pass
+    def subscribe_orders(self): pass
 
-    def subscribe_orders(self):
-        pass
-
-    # ── start_websocket — stores callbacks then replays parquet ───
-    def start_websocket(self, subscribe_callback=None,
-                        order_update_callback=None,
-                        socket_open_callback=None,
-                        socket_close_callback=None,
-                        socket_error_callback=None):
+    # ── start_websocket ───────────────────────────────────────────
+    def start_websocket(self, subscribe_callback=None, order_update_callback=None,
+                        socket_open_callback=None, socket_close_callback=None, socket_error_callback=None):
         self._cb_tick  = subscribe_callback
         self._cb_order = order_update_callback
         self._cb_open  = socket_open_callback
         self._cb_close = socket_close_callback
-        self._cb_error = socket_error_callback
 
         print('Callbacks registered, starting replay...')
         self._replay()
 
     # ── replay loop ───────────────────────────────────────────────
-    # def _replay(self):
-    #     print("Starting replay...")
-    #     df = pd.read_parquet(self._parquet_path)
-    #     df = df[df['symbol'] == self._symbol].sort_values('ft').reset_index(drop=True)
-
-    #     print(f'[PAPER] {len(df):,} ticks  '
-    #           f'({pd.to_datetime(df["ft"].iloc[0], unit="ms")}  →  '
-    #           f'{pd.to_datetime(df["ft"].iloc[-1], unit="ms")})')
-
-    #     if self._cb_open:
-    #         self._cb_open(self)
-
-    #     print('Replaying ticks...')
-    #     for _, row in df.iterrows():
-    #         while len(self.injected_tick):
-    #             if self._cb_order :
-    #                 self._cb_order(self.injected_tick.popleft())
-    #         self._current_row = row
-    #         if self._cb_tick:
-    #             self._cb_tick(self._row_to_msg(row))
-        
-    #     while len(self.injected_tick):
-    #         if self._cb_order :
-    #             self._cb_order(self.injected_tick.popleft())
-
-    #     if self._cb_close:
-    #         self._cb_close()
-
     def _replay(self):
-        print("Starting replay...")
+        print("Loading JSONL and filtering by time...")
         ticks = []
-        with open(self._parquet_path, 'r') as f:
+        with open(self._jsonl_path, 'r') as f:
             for line in f:
-                ticks.append((json.loads(line)))
+                if not line.strip(): continue
+                try:
+                    row = json.loads(line)
+                    ft = row.get('ft')
+                    
+                    # Apply time filters if timestamps are available
+                    if ft and (self.start_time or self.end_time):
+                        if isinstance(ft, str) and ft.isdigit():
+                            dt_ist = datetime.fromtimestamp(int(ft), tz=timezone.utc).astimezone(self.IST)
+                            t_val = dt_ist.time()
+                            
+                            if self.start_time and t_val < self.start_time:
+                                continue
+                            if self.end_time and t_val > self.end_time:
+                                continue
+                                
+                    ticks.append(row)
+                except Exception as e:
+                    pass
 
         if self._cb_open:
             self._cb_open(self)
 
-        print(f'Replaying {len(ticks)} ticks...')
+        print(f'Replaying {len(ticks)} filtered ticks...')
         for row in ticks:
             while len(self.injected_tick):
-                if self._cb_order :
+                if self._cb_order:
                     self._cb_order(self.injected_tick.popleft())
             self._current_row = row
             if self._cb_tick:
                 self._cb_tick(row)
         
         while len(self.injected_tick):
-            if self._cb_order :
+            if self._cb_order:
                 self._cb_order(self.injected_tick.popleft())
 
         if self._cb_close:
             self._cb_close()
-
-    @staticmethod
-    def _row_to_msg(row)->Tick:
-        tick = Tick()
-        tick.token       = '14366'
-        tick.symbol      = row['symbol']
-        tick.ts = row['ft']
-        tick.ltp         = row['ltp']
-        tick.bids        = [(row['bid1_p'], row['bid1_q']),
-                            (row['bid2_p'], row['bid2_q']),
-                            (row['bid3_p'], row['bid3_q']),
-                            (row['bid4_p'], row['bid4_q']),
-                            (row['bid5_p'], row['bid5_q'])]
-        tick.asks        = [(row['ask1_p'], row['ask1_q']),
-                            (row['ask2_p'], row['ask2_q']),
-                            (row['ask3_p'], row['ask3_q']),
-                            (row['ask4_p'], row['ask4_q']),
-                            (row['ask5_p'], row['ask5_q'])]
-        return tick
-
-
-print('PaperApi defined')

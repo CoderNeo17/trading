@@ -196,7 +196,7 @@ class MeanRevertStrat:
         in_cooldown = (self.last_traded_time is not None
                        and ts < self.last_traded_time + self.cooltime*1000000)
         in_cooldown = False
-        if len(self.stock.trades) == self.max_legs or in_cooldown or len(self.hist) < self.hist_len:
+        if len(self.stock.trades) >= self.max_legs or in_cooldown or len(self.hist) < self.hist_len:
             # if self.tick_count and int(float(self.tick_count)) % 30 == 0:
             #     print('#####SUMMARY#####')
             #     print(json.dumps(self.stock.summary()))
