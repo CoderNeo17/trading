@@ -4,7 +4,7 @@
     ],
     "IDEA": {
         "capital": 3000,
-        "max_legs": 6,
+        "max_legs": 10,
         "profit_margin": 0.01,
         "enter_threshold": 0.001,
         "stop_loss": 0.36,

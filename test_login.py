@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright
 API_KEY     = "08b58d70ff1e4d21899f47e41650ab8c"
 API_SECRET  = "2026.d9a4e6eb576b4464b1b433cf9900343eb7d0b494b27647fb"
 USER_ID     = "FZ38545"
-PASSWORD    = "Chandu@7536"
+PASSWORD    = "Chand@7536"
 TOTP_SECRET = "3C2SIIEUCRI22U56ZUGE47B6OOZF466G"
 
 def get_flattrade_jkey():

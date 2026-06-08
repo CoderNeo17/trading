@@ -12,10 +12,10 @@ from mean_revert import MeanRevertStrat
 from model import Stock, parse_tick
 
 # ── Backtest Time Controls ────────────────────────────────────────
-START_TIME_IST = "10:10:00"
-END_TIME_IST   = "10:55:00"
+START_TIME_IST = "09:20:00"
+END_TIME_IST   = "16:50:00"
 # x=input()
-TICK_FILE_PATH = f"./data/2026-05-04/ticks.jsonl"
+TICK_FILE_PATH = f"./logs/20260507_093907/ticks.jsonl"
 # ──────────────────────────────────────────────────────────────────
 
 with open('IDEA.json', 'r') as f:
